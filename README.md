@@ -51,6 +51,8 @@ The Windows command uses the built-in RANSAC ground classifier. For the optional
 
 Open `results/runs/demo/survey_map.png` to see the map. The same folder contains `trees.csv` for stem measurements, `summary.json` for metrics, `report.md` for a readable summary, and `map.npy` for the registered point cloud. Use `--out results/runs/benchmark` without `--fast` to run all 80 navigation trials. Local outputs under `results/runs/` are ignored by Git.
 
+The demo also measures how far the position estimate misses the start after a separate out-and-back drive. See **Out-and-back check** in the report and `loop_drift_m` in the JSON summary. The rover returns to its exact starting pose in the simulation. No loop correction is applied.
+
 ## Results
 
 | Evaluation | Recorded result |

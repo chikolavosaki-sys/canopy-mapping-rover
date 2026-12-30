@@ -123,6 +123,7 @@ odometry:                    # passed to KISS-ICP's own KISSConfig
   max_points_per_voxel: 20
   frame_period_s: 0.2        # 5 Hz, used for TUM timestamps when frames have none
   test_ate_max_m: 0.5        # loose ATE bound for the synthetic-traversal test
+  test_loop_drift_max_m: 0.5 # loose end-to-start bound for the synthetic demo loop
 
 navigation:
   lidar:

@@ -30,6 +30,15 @@ The navigation controller estimates local ground, retains obstacle points from i
 
 `canopy.lidar_odometry` uses KISS-ICP to estimate successive poses from sensor-frame scans and combines the original scans using those poses. The synthetic workflow usually removes ground returns during **alignment** to make distinctive features easier to match. It reverts to all returns when a filtered scan has too few points. **Map registration** still uses the full scans. Recorded bags or NPY frames use all valid returns for alignment. The map uses 2 cm voxels to retain enough trunk points for diameter estimation.
 
+The demo also runs an independent out-and-back check on the synthetic forest.
+With `traversal_poses(forest, loop=True)` the rover pauses for a scan at the
+far end and backs up, retaining the outbound headings. The first and last
+true poses coincide. Repeated poses get new range noise. The report gives
+the distance in metres between the first and last KISS-ICP estimates, the
+frame count and the actual alignment mode. This measures endpoint drift.
+It does not correct the trajectory or reveal every error along the way.
+The survey map, ATE, RPE and final drift percentage still use the one-way run.
+
 `canopy-odometry` accepts synthetic runs, ROS1/ROS2 bags, and folders of NPY frames. It writes an estimated TUM trajectory, poses, merged point cloud, and summary. The synthetic command also exports the reference path and trajectory errors. `rosbags` reads recordings directly. [Odometry code](../src/canopy/lidar_odometry) · [Real-data commands](running-on-real-data.md)
 
 ## Forest analytics

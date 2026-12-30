@@ -52,6 +52,16 @@ def test_traversal_poses_face_along_the_path() -> None:
     assert np.dot(poses[0][:2, 0], step / np.linalg.norm(step)) > 0.9
 
 
+def test_loop_retraces_the_outbound_poses_without_a_turn_in_place() -> None:
+    forest = make_forest(0, 30.0, 2)
+    forward = traversal_poses(forest, length_m=2.0)
+    loop = traversal_poses(forest, length_m=2.0, loop=True)
+    assert len(loop) == 2 * len(forward)
+    np.testing.assert_array_equal(loop[:len(forward)], forward)
+    np.testing.assert_array_equal(loop[len(forward):], forward[::-1])
+    assert loop[-1] is not loop[0]
+
+
 @pytest.mark.parametrize("mode", [None, "all-returns"])
 def test_synthetic_cli_aligns_the_shared_demo_forest(mode, tmp_path, monkeypatch) -> None:
     """The standalone default reproduces the filtered demo and keeps the baseline selectable."""

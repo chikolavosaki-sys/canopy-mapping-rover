@@ -1,8 +1,11 @@
 """Tests for the zero-download demo."""
 
+import json
+
 import numpy as np
 import pytest
 
+from canopy.config import section
 from canopy.simulation.lidar import mapping_frames
 from canopy.simulation.synthetic_forest import Forest, ShrubVolume
 from scripts.run_all import run_demo, shrub_cells
@@ -23,7 +26,29 @@ def test_run_demo_writes_report_and_summary(tmp_path) -> None:
                  "trees.json", "trees.csv", "map.npy"):
         assert (tmp_path / name).exists()
     assert np.load(tmp_path / "map.npy").shape == (summary["map_points"], 3)
-    assert "Exact-pose map" in (tmp_path / "report.md").read_text()
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "Exact-pose map" in report
+    saved = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert saved["loop_frames"] == 2 * summary["odometry_frames"]
+    drift = saved["loop_drift_m"]
+    assert 0 <= drift < section("odometry")["test_loop_drift_max_m"]
+    assert f"| Loop drift (m) | {drift:.4f} |" in report
+
+
+def test_loop_drift_uses_the_two_estimated_endpoints(monkeypatch) -> None:
+    from canopy.simulation.synthetic_forest import make_demo_forest
+    from scripts import run_all
+
+    def offset_estimates(frames):
+        poses = [np.eye(4) for _ in frames]
+        poses[0][:3, 3] = [1.0, 2.0, 3.0]
+        poses[-1][:3, 3] = [1.03, 2.0, 3.04]
+        return poses
+
+    monkeypatch.setattr(run_all, "run_kiss_icp", offset_estimates)
+    result = run_all.loop_metrics(make_demo_forest(0), "all-returns")
+    assert result["loop_mode"] == "all-returns"
+    assert result["loop_drift_m"] == pytest.approx(0.05)
 
 
 def test_mapping_filter_keeps_original_coordinates_and_falls_back_for_sparse_scans() -> None:

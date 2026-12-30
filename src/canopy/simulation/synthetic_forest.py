@@ -118,13 +118,19 @@ def make_demo_forest(seed: int) -> Forest:
 
 
 def traversal_poses(
-    forest: Forest, length_m: float | None = None, step_m: float | None = None
+    forest: Forest,
+    length_m: float | None = None,
+    step_m: float | None = None,
+    *,
+    loop: bool = False,
 ) -> list[np.ndarray]:
     """Return sensor poses along a gentle S-shaped path across the plot middle.
 
     The path starts ``edge_margin_m`` inside the plot and runs ``length_m``
     along x (default: to the far margin), one pose about every ``step_m``.
-    The sensor faces along the path, ``sensor_height_m`` above the local ground.
+    The sensor faces along the outbound path, ``sensor_height_m`` above the local
+    ground. With ``loop=True`` the rover pauses for one scan at the far end,
+    then backs up to its exact starting pose with the outbound headings.
     """
     cfg = _SIM["traversal"]
     margin, size = cfg["edge_margin_m"], forest.plot_size_m
@@ -140,6 +146,10 @@ def traversal_poses(
         pose[:2, :2] = [[np.cos(heading), -np.sin(heading)], [np.sin(heading), np.cos(heading)]]
         pose[:3, 3] = (px, py, pz)
         poses.append(pose)
+    if loop:
+        # Give the motion estimate a stationary step before reversing. Only
+        # poses repeat: the simulator samples fresh range noise at each index.
+        return poses + [pose.copy() for pose in reversed(poses)]
     return poses
 
 

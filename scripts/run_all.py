@@ -23,6 +23,7 @@ from canopy.evaluation.odometry_eval import (
     final_drift_percent,
     relative_position_error,
     relative_to_first,
+    start_to_end_drift,
 )
 from canopy.evaluation.tree_eval import evaluate_trees
 from canopy.forest_analytics.ground import normalize_heights, resolve_method
@@ -63,6 +64,7 @@ def run_demo(
     forest = make_demo_forest(seed)
     mapping = map_with_odometry(forest, odometry_mode)
     summary = dict(mapping.metrics)
+    summary.update(loop_metrics(forest, odometry_mode))
     summary["ground_method"] = resolve_method()
     map_metrics, map_trees, ladder = analyse(mapping.cloud, forest)
     exact_metrics, _, _ = analyse(mapping.exact_cloud, forest)
@@ -97,6 +99,19 @@ def run_demo(
     (out_dir / "trees.json").write_text(json.dumps(map_trees, indent=2) + "\n", encoding="utf-8")
     _write_report(summary, seed, out_dir / "report.md")
     return summary
+
+
+def loop_metrics(forest: Forest, mode: OdometryMode) -> Summary:
+    """Measure return error in a fresh run, keeping the survey map one-way."""
+    poses = traversal_poses(forest, loop=True)
+    sequence = simulate_traversal(forest, poses, sensor_frame=True)
+    frames, used_mode = mapping_frames([scan for _, scan in sequence], mode)
+    estimated = run_kiss_icp(frames)
+    return {
+        "loop_frames": len(frames),
+        "loop_mode": used_mode,
+        "loop_drift_m": start_to_end_drift(estimated),
+    }
 
 
 def map_with_odometry(forest: Forest, mode: OdometryMode = "ground-filtered") -> MappingRun:
@@ -257,6 +272,18 @@ def _write_report(summary: Summary, seed: int, path: Path) -> None:
         f"| ATE RMSE (m) | {summary['odometry_ate_rmse_m']:.4f} |",
         f"| RPE RMSE (m) | {summary['odometry_rpe_rmse_m']:.4f} |",
         f"| Final drift (% of path) | {summary['odometry_drift_percent']:.3f} |",
+        "",
+        "## Out-and-back check (separate KISS-ICP run)",
+        "",
+        "The rover pauses for one scan, then backs up to its exact starting pose.",
+        "Loop drift is the distance between the first and last estimated positions,",
+        "without any loop-closure correction.",
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
+        f"| Alignment returns | {summary['loop_mode']} |",
+        f"| Frames | {summary['loop_frames']} |",
+        f"| Loop drift (m) | {summary['loop_drift_m']:.4f} |",
         "",
         "## Forest analytics",
         "",

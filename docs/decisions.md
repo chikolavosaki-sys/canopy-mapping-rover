@@ -54,3 +54,4 @@ This log records decisions as they were made. Later entries supersede earlier ex
 | 2026-11-25 | Ship the default YAML inside the Python wheel and smoke-test the installed CLI from outside the checkout. | The editable install found the repository config, and the regular install needs its own copy. |
 | 2026-11-25 | Test native Windows with RANSAC and retain CSF coverage on Ubuntu. | Both ground-classifier paths support the synthetic demo. The standard Windows setup can use RANSAC without a C++ build. |
 | 2026-11-25 | Write rehearsal and reproduction outputs under `results/runs/`. | Fresh runs can be compared without replacing the saved demo, real-data, or ML results. |
+| 2026-12-30 | Measure loop drift on a separate synthetic out-and-back drive, pausing for one scan before reversing. | A stationary step avoids an instantaneous switch from forward to reverse. The survey map and its one-way comparison keep the same inputs. |
